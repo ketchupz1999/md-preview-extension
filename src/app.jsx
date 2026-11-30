@@ -4,6 +4,11 @@ import { Icon, IconButton } from './icons.jsx';
 import { FileTree, Outline } from './sidebar.jsx';
 import { DiagramDialog } from './diagram-dialog.jsx';
 import { DEMO } from './demo.js';
+import { reviewIdentity, bindReviewPath, pathAlias } from './review-file.js';
+import { Review, copyText } from './review.jsx';
+import { RecentSettings, useRecentSettings } from './recent-settings.jsx';
+import { Recent } from './recent.jsx';
+import { Welcome } from './welcome.jsx';
 import { findFile, isImage, isMarkdown, isText, listDirectory, MAX_IMAGE_BYTES, MAX_TEXT_BYTES, savedSession, searchDirectory } from './files.js';
 import { headingSlug, highlightSource, hydrateImages, observeTableOverflow, parseMarkdown } from './markdown.js';
 import { LocalURLDirectory, LocalURLFile } from './file-url.js';
@@ -11,13 +16,58 @@ import { localFileReference, localFileURL } from './file-url-policy.js';
 import { isHTML, prepareHTML, cssColors } from './html-preview.js';
 
 const demoSelection = { path: '使用说明.md', demo: true };
+// The legacy input yields a File rather than a persistent filesystem handle.
+function importedHandle(file, reviewId = crypto.randomUUID()) {
+  return { name: file.name, importedFile: file, reviewId, getFile: async () => file };
+}
+
 const initialNavigation = { entries: [demoSelection], index: 0 };
 
 function readPreferences() {
   try {
     const value = JSON.parse(localStorage.getItem('preferences')) || {};
-    return { dark: typeof value.dark === 'boolean' ? value.dark : matchMedia('(prefers-color-scheme: dark)').matches, font: [16, 18, 20, 22, 24].includes(value.font) ? value.font : 18, showHidden: value.showHidden === true, autoRefresh: value.autoRefresh !== false };
-  } catch { return { dark: false, font: 18, showHidden: false, autoRefresh: true }; }
+    return { dark: typeof value.dark === 'boolean' ? value.dark : matchMedia('(prefers-color-scheme: dark)').matches, font: [16, 18, 20, 22, 24].includes(value.font) ? value.font : 16, showHidden: value.showHidden === true, autoRefresh: value.autoRefresh !== false };
+  } catch { return { dark: false, font: 16, showHidden: false, autoRefresh: true }; }
+}
+
+function ImageDocument({ name }) {
+  const viewport = useRef(null);
+  const image = useRef(null);
+  const [fit, setFit] = useState(1);
+  const [scale, setScale] = useState(null);
+  const [imageWidth, setImageWidth] = useState(0);
+
+  function measure() {
+    const el = image.current;
+    const box = viewport.current;
+    if (!el?.naturalWidth || !box?.clientHeight) return;
+    setImageWidth(el.naturalWidth);
+    setFit(Math.min(1, box.clientWidth / el.naturalWidth, box.clientHeight / el.naturalHeight));
+  }
+  useEffect(() => {
+    const observer = new ResizeObserver(measure);
+    observer.observe(viewport.current);
+    return () => observer.disconnect();
+  }, []);
+
+  const current = scale ?? fit;
+  const minimum = Math.min(.05, fit / 2);
+  return <div class="image-document">
+    <h1>{name}</h1>
+    <div class="image-controls" role="group" aria-label="图片缩放">
+      <button class="toolbar-button" type="button" aria-label="缩小图片" title="缩小图片"
+        disabled={!imageWidth || current <= minimum} onClick={() => setScale(Math.max(minimum, current / 1.5))}>−</button>
+      <output aria-label="图片比例">{imageWidth ? Math.round(current * 100) + '%' : '…'}</output>
+      <button class="toolbar-button" type="button" aria-label="放大图片" title="放大图片"
+        disabled={!imageWidth || current >= 4} onClick={() => setScale(Math.min(4, current * 1.5))}>＋</button>
+      <button class="toolbar-button" type="button" disabled={!imageWidth} onClick={() => setScale(1)}>原始大小</button>
+      <button class="toolbar-button" type="button" aria-pressed={scale === null} onClick={() => setScale(null)}>适应窗口</button>
+    </div>
+    <div class="image-viewport" ref={viewport}>
+      <img ref={image} alt={name} onLoad={measure}
+        style={imageWidth ? { width: Math.max(1, Math.floor(imageWidth * current)) + 'px' } : undefined}/>
+    </div>
+  </div>;
 }
 
 /** 阅读器入口：目录授权、导航与只读文档呈现。 */
@@ -28,8 +78,19 @@ function App() {
   const selection = navigation.entries[navigation.index];
   const [documentState, setDocumentState] = useState(null);
   const [revision, setRevision] = useState(0);
-  const [fileAccess, setFileAccess] = useState(true);
-  const [sidebarTab, setSidebarTab] = useState('outline');
+  const [fileAccess, setFileAccess] = useState(null);
+  const [reviewFile, setReviewFile] = useState(null);
+  useEffect(() => {
+    const handle = selection.handle;
+    if (!handle || !isMarkdown(selection.path)) return;
+    let alive = true;
+    reviewIdentity(handle).then(id => { if (alive) setReviewFile({ handle, id }); })
+      .catch(() => { if (alive) setToast('无法读取本机的批注存储，请刷新重试。'); });
+    return () => { alive = false; };
+  }, [selection]);
+  const reviewId = reviewFile?.handle === selection.handle ? reviewFile?.id : null;
+  const [recentSettings, saveRecentSettings] = useRecentSettings();
+  const [sidebarTab, setSidebarTab] = useState('files');
   const [query, setQuery] = useState('');
   const [search, setSearch] = useState(null);
   const [sourceMode, setSourceMode] = useState(false);
@@ -43,8 +104,10 @@ function App() {
   const [diagramPreview, setDiagramPreview] = useState(null);
   const searchInput = useRef();
   const fileInput = useRef();
+  const tabRecord = useRef(crypto.randomUUID());
   const readingPane = useRef();
   const article = useRef();
+  const reviewMargin = useRef();
   const htmlFrame = useRef();
   const htmlScrollCleanup = useRef(() => {});
   const htmlViewPosition = useRef(null);
@@ -56,11 +119,15 @@ function App() {
   const loadedSelection = useRef(null);
   const imagesReadyRef = useRef(Promise.resolve());
   selectedRef.current = selection;
-  const headings = documentState?.parsed?.headings || documentState?.html?.headings || [];
+  const headings = selection.demo ? [] : documentState?.parsed?.headings || documentState?.html?.headings || [];
 
   const notify = (message) => setToast(message);
   const updatePreference = (key, value) => setPreferences((previous) => ({ ...previous, [key]: value }));
-  const resetNavigation = (next) => setNavigation({ entries: [next || demoSelection], index: 0 });
+  const resetNavigation = (next) => {
+    const target = next || demoSelection;
+    setNavigation({ entries: [target], index: 0 });
+    if (target.demo) setSourceMode(false);
+  };
 
   const navigate = (entry, heading = '') => {
     setTargetHeading(heading);
@@ -127,8 +194,12 @@ function App() {
   async function chooseDirectory() {
     try {
       if (!window.showDirectoryPicker) return notify('目录浏览需要桌面版 Chrome 或 Edge。');
-      const root = await window.showDirectoryPicker({ id: 'local-markdown-folder', mode: 'read' });
-      await loadDirectory(root);
+      const options = { id: 'local-markdown-folder', mode: 'read' };
+      const current = selection.handle;
+      if (current?.isSameEntry) options.startIn = current;
+      const root = await window.showDirectoryPicker(options);
+      const relative = current?.isSameEntry ? await root.resolve(current) : null;
+      await loadDirectory(root, relative?.join('/') || '');
     } catch (error) { if (error.name !== 'AbortError') notify(`无法选择目录：${error.message}`); }
   }
 
@@ -168,12 +239,12 @@ function App() {
     setBusy(false); setLibrary(null); setRestore(null); setQuery(''); setSettingsOpen(false);
     resetNavigation(demoSelection);
     history.replaceState(null, '', location.pathname);
-    void savedSession(null).catch(() => notify('无法清除本地记录，请在浏览器扩展设置中清除数据。'));
+    void savedSession(null, tabRecord.current).catch(() => notify('无法清除本地记录，请在浏览器扩展设置中清除数据。'));
   }
 
   useEffect(() => {
     const epoch = libraryEpoch.current;
-    savedSession().catch(() => null).then(async (session) => {
+    savedSession(undefined, history.state?.readerRecord || 'current').catch(() => null).then(async (session) => {
       if (epoch !== libraryEpoch.current) return;
       const requestedFile = new URL(location.href).searchParams.get('file');
       if (requestedFile) {
@@ -182,6 +253,10 @@ function App() {
       }
       if (!session) return;
       if (session.fileURL) return loadLocalURL(session.fileURL, session.top);
+      if (session.importedFile) {
+        restoreTop.current = { path: session.importedFile.name, top: session.top || 0 };
+        return openHandle(importedHandle(session.importedFile, session.reviewId), true);
+      }
       const handle = session.root || session.file;
       const permission = await handle.queryPermission({ mode: 'read' });
       if (epoch !== libraryEpoch.current) return;
@@ -196,8 +271,10 @@ function App() {
 
   useEffect(() => {
     void hasFileAccess();
+    const onVisible = () => { if (!document.hidden) void hasFileAccess(); };
     window.addEventListener('focus', hasFileAccess);
-    return () => window.removeEventListener('focus', hasFileAccess);
+    document.addEventListener('visibilitychange', onVisible);
+    return () => { window.removeEventListener('focus', hasFileAccess); document.removeEventListener('visibilitychange', onVisible); };
   }, []);
 
   useEffect(() => {
@@ -216,11 +293,14 @@ function App() {
     const address = new URL(location.href);
     if (selection.handle?.url) address.searchParams.set('file', selection.handle.url);
     else address.searchParams.delete('file');
-    history.replaceState(null, '', address.href);
+    history.replaceState({ readerRecord: tabRecord.current }, '', address.href);
     const persist = () => {
       const top = restoreTop.current?.path === selection.path ? restoreTop.current.top : position.current.path === selection.path ? position.current.top : 0;
-      const record = selection.volatile ? null : selection.handle?.url ? { fileURL: selection.handle.url, top } : { root: library?.root || null, file: library ? null : selection.handle, path: selection.demo ? '' : selection.path, top };
-      void savedSession(record).catch(() => notify('本次可以阅读，但浏览器未能记住这个位置。'));
+      const record = selection.volatile
+        ? (selection.handle.importedFile?.size <= MAX_TEXT_BYTES && isMarkdown(selection.path)
+          ? { importedFile: selection.handle.importedFile, reviewId: selection.handle.reviewId, top } : null)
+        : selection.handle?.url ? { fileURL: selection.handle.url, top } : { root: library?.root || null, file: library ? null : selection.handle, path: selection.demo ? '' : selection.path, top };
+      void savedSession(record, tabRecord.current).catch(() => notify('本次可以阅读，但浏览器未能记住这个位置。'));
     };
     persist();
     // 滚动后防抖保存，只写位置与句柄，不写文档内容。
@@ -259,6 +339,7 @@ function App() {
   }, [selection, revision]);
 
   useEffect(() => {
+    if (selection.demo) { document.title = 'MD Preview · 开始使用'; return; }
     if (!article.current || !documentState || documentState.error) return;
     if (documentState.html && !sourceMode) return;
     const controller = new AbortController();
@@ -280,7 +361,7 @@ function App() {
   }, [documentState, sourceMode]);
 
   useEffect(() => {
-    if (!article.current || !documentState?.parsed?.diagrams.length || sourceMode) return;
+    if (selection.demo || !article.current || !documentState?.parsed?.diagrams.length || sourceMode) return;
     const controller = new AbortController();
     const container = article.current;
     const diagramsReady = import('./diagrams.js').then(({ renderDiagrams }) => renderDiagrams(container, documentState.parsed.diagrams, preferences.dark, controller.signal));
@@ -465,31 +546,38 @@ function App() {
       const handle = item.getAsFileSystemHandle ? await item.getAsFileSystemHandle() : null;
       if (handle?.kind === 'directory') await loadDirectory(handle);
       else if (handle?.kind === 'file') await openHandle(handle);
-      else if (file) await openHandle({ name: file.name, getFile: async () => file }, true);
+      else if (file) await openHandle(importedHandle(file), true);
     } catch { notify('无法读取拖入的文件，请使用打开文件夹或打开文件。'); }
   }
 
-  const fileName = selection.path.split('/').at(-1);
+  const fileName = selection.demo ? '开始使用' : selection.path.split('/').at(-1);
+  const pendingFile = restore?.fileURL ? decodeURIComponent(new URL(restore.fileURL).pathname).split('/').at(-1) : '';
+  const knownUrl = selection.handle?.url || (reviewId && localStorage.getItem(pathAlias(reviewId)));
+  const absolutePath = knownUrl ? decodeURIComponent(new URL(knownUrl).pathname) : '';
   const date = documentState?.file?.lastModified ? new Date(documentState.file.lastModified).toLocaleString('zh-CN', { hour12: false }) : '';
 
   return <div class={`app ${sidebarVisible ? '' : 'sidebar-hidden'} text-size-${preferences.font}`} onDragOver={(event) => event.preventDefault()} onDrop={onDrop}>
     <aside class="sidebar" aria-label="文档导航" inert={!sidebarVisible}>
       <header class="sidebar-header">
-        <img class="brand-mark" src="icons/32.png" width="24" height="24" alt=""/><strong>MD Preview</strong>
+        <span aria-hidden="true" class="reader-mark">M↓</span><strong>文档浏览</strong>
         <div class="sidebar-tools"><IconButton icon="folder" label="打开文件夹" disabled={busy} onClick={chooseDirectory}/><IconButton icon="file" label="打开单个文件" onClick={chooseFile}/><IconButton icon="settings" label="阅读设置" aria-expanded={settingsOpen} onClick={() => setSettingsOpen(!settingsOpen)}/></div>
       </header>
-      {settingsOpen && <div class="settings-panel"><strong>阅读设置</strong><label class="font-setting">文字大小<select aria-label="文字大小" value={preferences.font} onChange={(event) => updatePreference('font', Number(event.currentTarget.value))}>{[16,18,20,22,24].map((size) => <option value={size}>{size}px</option>)}</select></label><label><input type="checkbox" checked={preferences.autoRefresh} onChange={(event) => updatePreference('autoRefresh', event.currentTarget.checked)}/>自动检测文件变化</label><label><input type="checkbox" checked={preferences.showHidden} onChange={(event) => updatePreference('showHidden', event.currentTarget.checked)}/>显示隐藏文件</label><button onClick={openExtensionSettings}>本地文件访问权限</button><button onClick={forgetDirectory}>关闭并忘记位置</button></div>}
+      {settingsOpen && <div class="settings-panel"><strong>阅读设置</strong><label class="font-setting">文字大小<select aria-label="文字大小" value={preferences.font} onChange={(event) => updatePreference('font', Number(event.currentTarget.value))}>{[16,18,20,22,24].map((size) => <option value={size}>{size}px</option>)}</select></label><label><input type="checkbox" checked={preferences.autoRefresh} onChange={(event) => updatePreference('autoRefresh', event.currentTarget.checked)}/>自动检测文件变化</label><label><input type="checkbox" checked={preferences.showHidden} onChange={(event) => updatePreference('showHidden', event.currentTarget.checked)}/>显示隐藏文件</label><RecentSettings key={JSON.stringify(recentSettings)} settings={recentSettings} onSave={next=>{
+        saveRecentSettings(next); setSettingsOpen(false); notify('最近事项设置已保存');
+      }}/><button onClick={openExtensionSettings}>本地文件访问权限</button><button onClick={forgetDirectory}>关闭并忘记位置</button></div>}
       {restore && <div class="restore"><span>{restore.fileURL ? '开启本地文件访问后继续阅读' : `继续阅读 ${restore.root?.name || restore.file?.name}`}</span><button aria-label={restore.fileURL && !fileAccess ? '打开扩展设置' : '重新打开'} onClick={restore.fileURL && !fileAccess ? openExtensionSettings : resumeSession}>{restore.fileURL && !fileAccess ? '开启权限' : '重新打开'}</button></div>}
       <div class="sidebar-tabs" role="tablist" aria-label="侧栏视图">
-        <button role="tab" id="outline-tab" aria-controls="outline-panel" aria-selected={sidebarTab === 'outline'} onClick={() => setSidebarTab('outline')}><Icon name="outline"/>大纲<span>{headings.length || ''}</span></button>
         <button role="tab" id="files-tab" aria-controls="files-panel" aria-selected={sidebarTab === 'files'} onClick={() => setSidebarTab('files')}><Icon name="folder"/>文件</button>
+        <button role="tab" id="outline-tab" aria-controls="outline-panel" aria-selected={sidebarTab === 'outline'} onClick={() => setSidebarTab('outline')}><Icon name="outline"/>大纲<span>{headings.length || ''}</span></button>
+        <button role="tab" id="recent-tab" aria-controls="recent-panel" aria-selected={sidebarTab === 'recent'} onClick={() => setSidebarTab('recent')}>最近事项</button>
       </div>
+      {sidebarTab === 'recent' && sidebarVisible && <Recent settings={recentSettings} onConfigure={()=>setSettingsOpen(true)} directory={library?.root} fileAccess={fileAccess} selectedPath={{url:selection.handle?.url,path:selection.path}} onOpen={entry=>navigate(entry)} onOpenLocal={loadLocalURL} onChoose={chooseDirectory} onSettings={openExtensionSettings}/>}
       <section id="outline-panel" role="tabpanel" aria-labelledby="outline-tab" class="sidebar-section outline-section" hidden={sidebarTab !== 'outline'}>
-        <div class="section-scroll"><Outline headings={headings} active={activeHeading} onJump={(slug) => { if (sourceMode) { setTargetHeading(slug); setSourceMode(false); } else jumpToHeading(slug); }}/></div>
+        <div class="section-scroll">{selection.demo ? <p class="tree-message">打开文档后显示大纲。</p> : <Outline headings={headings} active={activeHeading} onJump={(slug) => { if (sourceMode) { setTargetHeading(slug); setSourceMode(false); } else jumpToHeading(slug); }}/>}</div>
       </section>
       <section id="files-panel" role="tabpanel" aria-labelledby="files-tab" class="sidebar-section files-section" hidden={sidebarTab !== 'files'}>
         <div class="section-heading"><span title={library?.root.url || library?.root.name || '文件'}><Icon name="folder"/>{library?.root.name || '文件'}</span></div>
-        <label class="search"><Icon name="search"/><input ref={searchInput} type="search" value={query} onInput={(event) => setQuery(event.currentTarget.value)} placeholder="搜索文件…" aria-label="搜索文件名或路径" disabled={!library}/><kbd>⌘ K</kbd></label>
+        {library && <label class="search"><Icon name="search"/><input ref={searchInput} type="search" value={query} onInput={(event) => setQuery(event.currentTarget.value)} placeholder="搜索文件…" aria-label="搜索文件名或路径" /><kbd>⌘ K</kbd></label>}
         <div class="section-scroll">
           {library ? <>
             {library.directoryError && <p class="tree-message">{library.directoryError}</p>}
@@ -501,34 +589,53 @@ function App() {
               {search?.limited && <p class="tree-message">达到搜索上限，请缩小目录或关键词。</p>}
               {!!search?.skipped && <p class="tree-message">有 {search.skipped} 个目录无法读取。</p>}
             </div> : <FileTree key={`${libraryEpoch.current}-${preferences.showHidden}-${revision}`} entries={library.entries} selectedPath={selection.demo ? '' : selection.path} onOpen={navigate} showHidden={preferences.showHidden} onError={notify}/>}
-          </> : <div class="empty-library">
-            {!fileAccess ? <><p>开启「允许访问文件网址」，自动预览本地 Markdown。</p><button onClick={openExtensionSettings}>打开扩展设置</button></> : <><p>打开 Markdown 后显示所在目录。</p><button onClick={chooseDirectory}>选择文件夹</button></>}
-          </div>}
+          </> : <div>{!selection.demo && <div class="tree-row file-row selected current-file"><span class="markdown-icon">M↓</span><span>{fileName}</span></div>}<div class="empty-library">
+            {!fileAccess ? <><p>开启「允许访问文件网址」，自动预览本地 Markdown。</p><button onClick={openExtensionSettings}>打开扩展设置</button></> : <><p>选择包含当前文件的文件夹，即可浏览同目录文件。</p><button onClick={chooseDirectory}>{selection.demo ? '选择文件夹' : '选择所在文件夹'}</button></>}
+          </div></div>}
         </div>
       </section>
     </aside>
 
-    <main class={`reader ${documentState?.html && !sourceMode ? 'html-reader' : ''}`}>
+    <main class={`reader ${documentState?.image ? 'image-reader' : ''} ${documentState?.html && !sourceMode ? 'html-reader' : ''}`}>
       <header class="toolbar">
         <div class="toolbar-leading"><IconButton icon="sidebar" label={sidebarVisible ? '收起侧边栏' : '展开侧边栏'} aria-expanded={sidebarVisible} onClick={() => setSidebarVisible(!sidebarVisible)}/><span class="toolbar-separator"/><IconButton icon="back" label="上一份文档" disabled={navigation.index === 0} onClick={() => { setTargetHeading(''); setNavigation((previous) => ({ ...previous, index: previous.index - 1 })); }}/><IconButton icon="next" label="下一份文档" disabled={navigation.index === navigation.entries.length - 1} onClick={() => { setTargetHeading(''); setNavigation((previous) => ({ ...previous, index: previous.index + 1 })); }}/></div>
-        <div class="breadcrumbs" title={selection.path}>{library && !selection.demo && <><span>{library.root.name}</span><span class="crumb-slash">/</span></>}<strong>{fileName}</strong></div>
-        <div class="toolbar-actions"><button class={`toolbar-button ${sourceMode ? 'active' : ''}`} aria-label={sourceMode ? '显示阅读视图' : '查看源码'} title={sourceMode ? '显示预览' : '查看文件源码'} aria-pressed={sourceMode} disabled={documentState?.source === undefined} onClick={toggleSourceMode}><Icon name="code"/>{sourceMode ? '预览' : '源码'}</button><button class="toolbar-button" aria-label="刷新文件和目录" title="重新读取当前文件和目录" onClick={() => setRevision((value) => value + 1)}><Icon name="refresh"/>刷新</button><span class="toolbar-separator"/><IconButton icon={preferences.dark ? 'sun' : 'moon'} label={preferences.dark ? '切换浅色主题' : '切换深色主题'} onClick={() => updatePreference('dark', !preferences.dark)}/></div>
+        <div class="breadcrumbs" title={selection.path}><strong>{fileName}</strong></div>
+        <div class="toolbar-actions">{!selection.demo && <><button class={`toolbar-button ${sourceMode ? 'active' : ''}`} aria-label={sourceMode ? '显示阅读视图' : '查看源码'} title={sourceMode ? '显示预览' : '查看文件源码'} aria-pressed={sourceMode} disabled={documentState?.source === undefined} onClick={toggleSourceMode}><Icon name="code"/>{sourceMode ? '预览' : '源码'}</button><button class="toolbar-button" aria-label="刷新文件和目录" title="重新读取当前文件和目录" onClick={() => setRevision((value) => value + 1)}><Icon name="refresh"/>刷新</button><span class="toolbar-separator"/></>}<IconButton icon={preferences.dark ? 'sun' : 'moon'} label={preferences.dark ? '切换浅色主题' : '切换深色主题'} onClick={() => updatePreference('dark', !preferences.dark)}/></div>
+        {reviewId && !sourceMode && documentState?.parsed && loadedSelection.current === selection && <Review key={reviewId} article={article} margin={reviewMargin} identity={reviewId} path={selection.path} absolutePath={absolutePath} parsed={documentState.parsed} notify={notify}/>}
       </header>
+      {!selection.demo && <div class="review-path"><span>{absolutePath || '相对路径 · ' + selection.path}</span><button title={absolutePath ? '复制当前文件的完整路径' : '浏览器只提供相对路径。通过 Finder 打开 Markdown 可取得完整路径。'} onClick={() => copyText(absolutePath || selection.path, notify, absolutePath ? '已复制完整路径' : '已复制相对路径')}>复制路径</button>
+      {!absolutePath && documentState?.parsed && <button onClick={async () => {
+        const path = window.prompt('粘贴当前文件的完整路径。已有批注会随文件一起打开。');
+        if (!path) return;
+        if (!path.startsWith('/') || path.split('/').at(-1) !== fileName) return notify('请填写该文件的完整路径，含当前文件名。');
+        const url = 'file://' + path.split('/').map(encodeURIComponent).join('/');
+        try {
+          if (!await hasFileAccess()) return notify('关联路径需要允许访问文件网址；当前仍可批注。');
+          const target = await new LocalURLFile(url).getFile();
+          const original = await selection.handle.getFile();
+          if (target.size !== original.size || await target.text() !== await original.text()) return notify('该路径的文件内容与当前文档不同。');
+          if (selectedRef.current !== selection) return;
+          bindReviewPath(await reviewIdentity(selection.handle), url);
+          await loadLocalURL(url);
+        } catch { notify('无法关联此路径，请检查文件位置。已有批注可继续使用。'); }
+      }}>补充完整路径</button>}
+      {absolutePath && documentState?.html && <button onClick={() => chrome.tabs.create({url:selection.handle.url})}>打开原 HTML</button>}</div>}
       <div class="reading-pane" ref={readingPane} onScroll={onReadingScroll}>
         <div class="document-container">
-          <div class="document-eyebrow"><span>{selection.demo ? '使用说明' : isMarkdown(selection.path) ? 'MARKDOWN' : isHTML(selection.path) ? 'HTML' : /\.css$/i.test(selection.path) ? 'CSS' : isImage(selection.path) ? 'IMAGE' : 'TEXT'}</span><span class="eyebrow-line"/><span>{selection.demo ? 'MD PREVIEW' : documentState?.html && !sourceMode ? '静态预览' : '本地文件 · 只读'}</span></div>
+          {!selection.demo && <div class="document-eyebrow"><span>{isMarkdown(selection.path) ? 'MARKDOWN' : isHTML(selection.path) ? 'HTML' : /\.css$/i.test(selection.path) ? 'CSS' : isImage(selection.path) ? 'IMAGE' : 'TEXT'}</span><span class="eyebrow-line"/><span>{documentState?.html && !sourceMode ? '静态预览' : '本地文件 · 只读'}</span></div>}
           {!documentState ? <div class="loading-document" role="status">正在读取文档…</div> : documentState.error ? <div class="document-error" role="alert"><Icon name="file"/><h1>暂时无法阅读</h1><p>{documentState.error}</p><button onClick={chooseDirectory}>重新打开文件夹</button></div> : <article ref={article} class={`markdown-body ${sourceMode || !documentState.parsed ? 'source-document' : ''}`} onClick={onDocumentClick} onAuxClick={onDocumentClick} onKeyDown={(event) => { if (event.key === 'Enter' && event.target.matches('a[data-external-url]')) void onDocumentClick(event); }}>
-            {documentState.html && !sourceMode ? <iframe ref={htmlFrame} class="html-preview" title={`HTML 预览：${fileName}`} sandbox="allow-same-origin" referrerPolicy="no-referrer" srcDoc={documentState.html.srcdoc} onLoad={onHTMLLoad}/> : documentState.image ? <div class="image-document"><h1>{fileName}</h1><img alt={fileName}/></div> : sourceMode || !documentState.parsed ? <>
+            {selection.demo && !sourceMode ? <Welcome fileAccess={fileAccess} onOpenSettings={openExtensionSettings} onCheckAccess={hasFileAccess} onOpenFile={chooseFile} onOpenFolder={chooseDirectory} pendingFile={pendingFile} onResume={resumeSession}/> : documentState.html && !sourceMode ? <iframe ref={htmlFrame} class="html-preview" title={`HTML 预览：${fileName}`} sandbox="allow-same-origin" referrerPolicy="no-referrer" srcDoc={documentState.html.srcdoc} onLoad={onHTMLLoad}/> : documentState.image ? <ImageDocument key={selection.path} name={fileName}/> : sourceMode || !documentState.parsed ? <>
               {!sourceMode && /\.css$/i.test(selection.path) && <div class="css-palette" aria-label="CSS 颜色预览">{cssColors(documentState.source).map((color) => <span class="css-color"><i style={{ backgroundColor: color }}/><code>{color}</code></span>)}</div>}
               <pre class="source-code"><code dangerouslySetInnerHTML={{ __html: highlightSource(documentState.source, sourceMode && isMarkdown(selection.path) ? 'source.md' : selection.path) }}/></pre>
             </> : <div dangerouslySetInnerHTML={{ __html: documentState.parsed.html }}/>}
 
           </article>}
+          <div ref={reviewMargin} class="review-margin"/>
           {documentState && !documentState.error && !selection.demo && <footer class="document-footer"><span>{selection.demo ? 'MD PREVIEW' : date ? `修改于 ${date}` : fileName}</span><span>{documentState.source !== undefined ? `${documentState.source.length.toLocaleString()} 字符` : `${Math.round(documentState.file.size / 1024)} KB`}<span class="footer-divider">·</span>只读</span></footer>}
         </div>
       </div>
     </main>
-    <input class="file-input" type="file" ref={fileInput} aria-label="导入本地文件" onChange={(event) => { const file = event.currentTarget.files[0]; if (file) void openHandle({ name: file.name, getFile: async () => file }, true); event.currentTarget.value = ''; }}/>
+    <input class="file-input" type="file" ref={fileInput} aria-label="导入本地文件" onChange={(event) => { const file = event.currentTarget.files[0]; if (file) void openHandle(importedHandle(file), true); event.currentTarget.value = ''; }}/>
     {diagramPreview && <DiagramDialog svg={diagramPreview} onClose={() => setDiagramPreview(null)}/>}
     {toast && <div class="toast" role="status"><Icon name="lock"/><span>{toast}</span><IconButton icon="close" label="关闭提示" onClick={() => setToast('')}/></div>}
   </div>;

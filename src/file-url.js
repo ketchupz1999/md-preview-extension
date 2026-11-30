@@ -36,12 +36,12 @@ export function parseDirectoryListing(html, parentURL) {
   const entries = [];
   for (const match of html.matchAll(/<script>\s*addRow\(([^\n]*)\);?\s*<\/script>/g)) {
     try {
-      const [name, href, directory] = JSON.parse(`[${match[1]}]`);
+      const [name, href, directory, , , modifiedSeconds] = JSON.parse(`[${match[1]}]`);
       if (typeof name !== 'string' || typeof href !== 'string' || (directory !== 0 && directory !== 1)) continue;
       const expected = childURL(root, name);
       const candidate = localFileURL(new URL(href, root).href);
       if (!candidate || decodeURIComponent(new URL(candidate).pathname) !== decodeURIComponent(new URL(expected).pathname)) continue;
-      entries.push({ name, kind: directory ? 'directory' : 'file', url: directory ? `${expected}/` : expected });
+      entries.push({ name, ...(Number.isFinite(modifiedSeconds) && modifiedSeconds > 0 ? { modified: modifiedSeconds * 1000 } : {}), kind: directory ? 'directory' : 'file', url: directory ? `${expected}/` : expected });
     } catch { /* 忽略不符合 Chromium 数据格式的行。 */ }
   }
   return entries;
@@ -49,7 +49,8 @@ export function parseDirectoryListing(html, parentURL) {
 
 /** 为 file URL 提供和目录选择器相同的只读文件接口。 */
 export class LocalURLFile {
-  constructor(url) {
+  constructor(url, modified) {
+    this.modified = modified;
     this.url = localFileURL(url);
     if (!this.url || this.url.endsWith('/')) throw new Error('文件路径无效。');
     this.name = decodeURIComponent(new URL(this.url).pathname.split('/').at(-1));
@@ -76,7 +77,7 @@ export class LocalURLDirectory {
   async *entries() {
     const { blob } = await readLocalFile(this.url, 8 * 1024 * 1024);
     for (const entry of parseDirectoryListing(await blob.text(), this.url)) {
-      yield [entry.name, entry.kind === 'directory' ? new LocalURLDirectory(entry.url) : new LocalURLFile(entry.url)];
+      yield [entry.name, entry.kind === 'directory' ? new LocalURLDirectory(entry.url) : new LocalURLFile(entry.url, entry.modified)];
     }
   }
   async getDirectoryHandle(name) { return new LocalURLDirectory(`${childURL(this.url, name)}/`); }

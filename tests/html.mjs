@@ -29,10 +29,12 @@ try {
   page=await browser.newPage();page.on('pageerror',e=>errors.push(e.message));
   await page.goto(new URL('reader.html',worker.url()).href+'?file='+encodeURIComponent(pathToFileURL(path.join(root,'README.md')).href));
   await expect(page.locator('article h1')).toHaveText('阅读示例');
+  await expect(page.getByRole('tab',{name:'文件',exact:true})).toHaveAttribute('aria-selected','true');
+  await page.getByRole('tab',{name:/^大纲/}).click();
   await expect(page.getByRole('tab',{name:/^大纲/})).toHaveAttribute('aria-selected','true');
   await expect(page.getByRole('searchbox',{name:'搜索文件名或路径'})).toBeHidden();
-  assert.ok(await page.locator('.sidebar').evaluate(e=>e.getBoundingClientRect().width)<=240);
-  passed('narrow sidebar defaults to outline and hides file search');
+  assert.ok(await page.locator('.sidebar').evaluate(e=>e.getBoundingClientRect().width)<=300);
+  passed('file sidebar switches to outline and hides file search');
 
   await page.getByRole('link',{name:'HTML 设计文档',exact:true}).click();
   const preview=page.frameLocator('.html-preview');

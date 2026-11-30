@@ -7,8 +7,14 @@ function readerURL(fileURL) {
 }
 
 chrome.action.onClicked.addListener((tab) => {
-  if (tab.id != null && isLocalMarkdownURL(tab.url)) chrome.tabs.reload(tab.id);
+  // Preserve the original file tab, so Back cannot loop through automatic preview again.
+  if (tab.id != null && isLocalMarkdownURL(tab.url)) chrome.tabs.create({ url: readerURL(tab.url), openerTabId: tab.id });
   else chrome.tabs.create({ url: readerURL() });
+});
+
+// Open the setup guide on first installation; routine updates should not interrupt reading.
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === 'install') chrome.tabs.create({ url: readerURL() });
 });
 
 // 来源由浏览器提供，不接受消息正文传入的任意 URL 或标签页 ID。

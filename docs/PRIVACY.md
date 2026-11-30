@@ -12,7 +12,7 @@ File contents and directory information are processed in the browser for preview
 
 ## Information stored locally
 
-The extension stores the most recent file URL or file/folder handle, the document path, and reading position in the browser's local IndexedDB. It stores reading preferences, such as theme and text size, in localStorage. It does not persist document bodies in extension storage. These settings do not use browser sync or cloud storage.
+The extension stores the most recent file URL or file/folder handle, the document path, and reading position in the browser's local IndexedDB. It stores reading preferences, such as theme and text size, in localStorage. Selected quotations, review comments and configured directory paths are stored locally. In the fallback file-input mode, a local copy of the selected Markdown is kept in IndexedDB to restore the document after reload. These settings do not use browser sync or cloud storage.
 
 Rendered content and temporary image URLs exist in memory while a document is open. The extension reads files only; it does not edit or delete the source documents.
 
@@ -40,7 +40,7 @@ Policy updates will be reflected in this document with a new revision date. Proj
 
 MD Preview 仅在浏览器中读取、解析和展示你打开的本地文件、目录以及支持的本地图片和样式。文档不会上传给开发者或任何外部服务，扩展没有后端、账号、广告、分析统计或遥测。
 
-浏览器本地保存最近的文件/目录引用、阅读位置和阅读偏好，不持久缓存文档正文，也不使用浏览器同步。源文件始终只读。
+浏览器本地保存最近的文件/目录引用、阅读位置和阅读偏好，并保存批注、引文及配置的目录。兼容文件导入方式会在本地 IndexedDB 保留所选 Markdown 以便刷新恢复。以上数据不使用浏览器同步。源文件始终只读。
 
 阅读器禁用 HTTP/HTTPS 连接及远程脚本、字体和图片。点击 Markdown 外部链接时，只会根据你的操作复制地址，不会读取剪贴板内容或自动打开网站。
 

@@ -11,10 +11,10 @@ Features
 
 Local by design
 
-All processing happens on your device. MD Preview reads files without changing them and does not upload documents or load remote scripts, fonts, or images. Your recent local file reference, reading position, and preferences stay in browser-local storage. Document bodies are not persistently cached. External Markdown links can be copied; HTML previews do not run scripts or navigate to other pages.
+All processing happens on your device. MD Preview reads files without changing them and does not upload documents or load remote scripts, fonts, or images. Your recent local file reference, reading position, and preferences stay in browser-local storage. Review comments, quotes and fallback file-input restoration copies stay local. External Markdown links can be copied; HTML previews do not run scripts or navigate to other pages.
 
 Getting started
 
-After installation, open the extension's Details page and enable “Allow access to file URLs.” Then open a local Markdown file in Chrome, or click the extension icon to choose a file or folder.
+After installation, a setup guide shows whether automatic preview is enabled and opens the extension's settings. Enable the separate “Allow access to file URLs” switch below “Allow in Incognito,” then refresh any Markdown tabs already open. You can also select or drop a file into the reader without enabling automatic preview.
 
 The extension interface is currently in Simplified Chinese. Documents can contain any language. Online documents, interactive scripts, and math typesetting are not supported.

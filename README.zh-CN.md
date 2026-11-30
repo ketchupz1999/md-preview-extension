@@ -28,7 +28,13 @@
 
 </details>
 
+## 最近事项和批注
+
+从本分支构建后，在左侧「最近事项」点设置图标，可填写固定目录并设置显示数量（1–500，默认 50）。目录留空时使用当前目录。选中文字可写批注，右侧卡片支持编辑、删除、解决和重新打开。「复制给 Agent」把待处理意见按原文顺序整理为英文修改指令，包含文件路径、引文和意见。单独打开图片支持缩放、原始大小和适应窗口。
+
 ## 安装
+
+可以从 [Chrome 应用商店](https://chromewebstore.google.com/detail/md-preview/flkpjbddgjpnmfipmkhpphdkejbcbhjd)安装，也可以手动加载 ZIP：
 
 1. 从 [Releases](https://github.com/ketchupz1999/md-preview-extension/releases/latest) 下载 ZIP，解压到固定目录。
 2. 打开 `chrome://extensions` 或 `edge://extensions`，开启「开发者模式」。
@@ -37,6 +43,8 @@
 5. 用浏览器打开本地 `.md` 文件，或点击扩展图标选择文件或文件夹。
 
 更新手动安装的版本时，替换同一目录中的文件，再到扩展页点击「重新加载」。[`examples/`](examples) 提供可以直接打开的示例文档。
+
+首次使用引导会显示自动预览是否开启，并提供设置入口。请开启「允许在无痕模式下使用」下面的 **Allow access to file URLs／允许访问文件网址**，然后刷新已经打开的 Markdown 页面；上方 Site access 里的灰色 `file:///*` 不是这个开关。也可以直接选择或拖入文件阅读，无需开启自动预览。
 
 | 快捷键 | 操作 |
 | --- | --- |
@@ -48,7 +56,7 @@
 
 文件始终只读。扩展没有后端、账号、广告、分析统计或遥测；渲染库随安装包提供，阅读器阻止远程连接、脚本、图片和字体。
 
-浏览器在本地保存最近的文件或目录引用、阅读位置和偏好，不持久缓存或上传文档正文。详情见[隐私说明](docs/PRIVACY.md)。
+浏览器在本地保存最近的文件或目录引用、阅读位置和偏好，批注和引文保存在本机；兼容文件导入方式会保留所选 Markdown 的本地副本以便刷新恢复。详情见[隐私说明](docs/PRIVACY.md)。
 
 ## 支持范围
 
@@ -65,6 +73,7 @@ npx playwright install chromium
 npm run test:browser
 npm run test:files
 npm run test:html
+npm run test:onboarding
 npm run package
 ```
 

@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "MD Preview",
-  "version": "1.0.0",
+  "name": "MD Review · 本地阅读与批注",
+  "version": "1.0.5",
   "description": "Preview local Markdown with an outline, file explorer, Mermaid diagrams and static HTML previews. All processing stays on-device.",
   "minimum_chrome_version": "121",
   "action": {
-    "default_title": "Open MD Preview",
+    "default_title": "打开本地 Markdown 阅读与批注",
     "default_icon": {
       "16": "icons/16.png",
       "32": "icons/32.png"
