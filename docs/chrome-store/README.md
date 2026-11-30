@@ -1,12 +1,12 @@
 # Chrome Web Store materials
 
-**MD Preview 1.0.0**
+**MD Preview 1.0.2**
 
 ## Listing fields
 
 | Field | Value |
 | --- | --- |
-| Name | MD Preview |
+| Name | MD Preview — Local Markdown Reader |
 | Category | Tools |
 | Language | Chinese (China), matching the interface |
 | Description | Copy [listing.en.md](listing.en.md) |
@@ -25,7 +25,7 @@ Descriptions and reviewer instructions are in English. The description states th
 
 | Field | File |
 | --- | --- |
-| Package | `release/md-preview-1.0.0.zip` at the repository root |
+| Package | `release/md-preview-1.0.2.zip` at the repository root |
 | Store icon | `assets/icon-128.png` |
 | Reading screenshot | `assets/01-reading-1280x800.png` |
 | File explorer screenshot | `assets/02-files-1280x800.png` |

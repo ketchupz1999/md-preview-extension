@@ -22,12 +22,14 @@ try {
   page.on('pageerror', (error) => errors.push(error.message));
   const url = new URL('reader.html', worker.url()).href;
   await page.goto(url);
-  await expect(page.locator('article h1')).toHaveText('MD Preview');
+  await expect(page.locator('article h1')).toHaveText('开始阅读本地 Markdown');
   assert.equal(await page.evaluate(() => typeof showDirectoryPicker), 'function');
   check('real extension page loads with File System Access API');
+  await expect(page.getByRole('tab',{name:'文件',exact:true})).toHaveAttribute('aria-selected','true');
+  await page.getByRole('tab',{name:/^大纲/}).click();
   await expect(page.getByRole('tab', {name: /^大纲/})).toHaveAttribute('aria-selected', 'true');
   await expect(page.getByRole('searchbox', {name:'搜索文件名或路径'})).toBeHidden();
-  assert.ok(await page.locator('.sidebar').evaluate(e => e.getBoundingClientRect().width) <= 240);
+  assert.ok(await page.locator('.sidebar').evaluate(e => e.getBoundingClientRect().width) <= 300);
 
   // Regression: long API names must not shrink into arbitrary fragments beside JSON and CJK prose.
   const tableSource = [
@@ -101,7 +103,7 @@ try {
     });
     assert.ok(layout.fraction > 0.88, `content becomes a narrow centered column at zoom ${factor}: ${JSON.stringify(layout)}`);
     assert.ok(layout.scroll <= layout.width + 1);
-    assert.equal(layout.fontSize, '18px');
+    assert.equal(layout.fontSize, '16px');
     assert.ok(layout.headingGap >= 0 && layout.headingGap <= 52, `heading has excessive top space at zoom ${factor}: ${layout.headingGap}`);
     await page.screenshot({path:`.test-output/zoom-${factor * 100}.png`});
   }

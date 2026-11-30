@@ -16,6 +16,7 @@ Load `dist/` as an unpacked extension in Chrome or Edge, then enable **Allow acc
 | Module | Responsibility |
 | --- | --- |
 | `src/app.jsx`, `src/sidebar.jsx`, `src/style.css` | Reader, navigation, preferences, and layout |
+| `src/welcome.jsx` | First-use permission guidance and manual file-opening actions |
 | `src/content.js`, `src/background.js` | Automatic preview of top-level local Markdown pages |
 | `src/files.js` | Read-only directory handles, filename search, and saved reading state |
 | `src/file-url.js`, `src/file-url-policy.js` | Local file URL reads, directory listings, and reference validation |
@@ -34,7 +35,7 @@ Markdown raw HTML stays inert. Mermaid uses strict mode, ignores document-suppli
 
 The extension CSP allows local file reads and bundled rendering code. It blocks remote connections, WebSockets, remote fonts, and remote scripts. Inline styles are allowed for document and diagram rendering; inline scripts and eval are not.
 
-Recent file/folder references, paths, and reading positions are stored in IndexedDB. Preferences use localStorage. Document bodies are not persistently cached and browser sync is not used. See [Privacy](PRIVACY.md).
+Recent file/folder references, paths, and reading positions are stored in IndexedDB. Preferences use localStorage. Review comments and quotes are stored locally; the fallback file-input mode can persist the selected Markdown for session restoration. Browser sync is not used. See [Privacy](PRIVACY.md).
 
 ## Limits
 
@@ -58,9 +59,12 @@ npx playwright install chromium
 npm run test:browser
 npm run test:files
 npm run test:html
+npm run test:onboarding
 ```
 
 `check` runs unit tests and builds the extension. Browser tests use isolated Chromium profiles and generated files, covering local access, rendering, navigation, real browser zoom, table scrolling, HTML isolation, and blocked outbound requests. They do not open personal documents. `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` can select an existing compatible Chromium executable. Temporary test output goes to the ignored `.test-output/` directory.
+
+The onboarding test simulates the permission API's allowed/blocked responses and records the settings URL without visiting or changing Chrome settings. It verifies first-screen guidance, focus-based status refresh, and manual reading through a real local file handle. Installation/update event handling is covered by unit tests.
 
 ## Build artifacts
 
@@ -70,7 +74,7 @@ npm run assets:screenshots
 npm run package
 ```
 
-`dist/` is the unpacked extension. `release/md-preview-1.0.0.zip` is the installable package, with `manifest.json` at its root. Packaging requires the `zip` command. All third-party license notices are included in the build.
+`dist/` is the unpacked extension. `release/md-preview-1.0.2.zip` is the installable package, with `manifest.json` at its root. Packaging requires the `zip` command. All third-party license notices are included in the build.
 
 Brand artwork is generated from repository SVG sources. Store screenshots use the files in `examples/`; their source, dimensions, and absence of outbound requests are checked by the screenshot script. [Store materials](chrome-store/README.md) list the upload assets and descriptions.
 

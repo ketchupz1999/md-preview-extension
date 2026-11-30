@@ -19,7 +19,7 @@ try {
   const worker = browser.serviceWorkers()[0] || await browser.waitForEvent('serviceworker');
   const page = await browser.newPage();
   await page.goto(new URL('reader.html', worker.url()).href);
-  await expect(page.locator('article h1')).toHaveText('MD Preview');
+  await expect(page.locator('article h1')).toHaveText('开始阅读本地 Markdown');
   // 仅为演示截图准备隔离的本地文件句柄，不访问用户文档或引入产品测试入口。
   await page.evaluate(async (files) => {
     const root = await (await navigator.storage.getDirectory()).getDirectoryHandle('MD Preview Examples', { create: true });

@@ -24,13 +24,15 @@ No remotely hosted code is used. Markdown-it, Highlight.js, Mermaid, DOMPurify, 
 | User activity | Local reading position used to resume reading |
 | Web history | The most recent local file URL/reference used to reopen a document |
 
-All processing and storage stay on the user's device. The extension does not query Chrome's browsing-history database, track visits to remote sites, persist document bodies, use Chrome sync storage, or transmit data to the developer or third parties. It does not sell data, use it for unrelated purposes, or use it for creditworthiness or lending.
+All processing and storage stay on the user's device. The extension does not query Chrome's browsing-history database, track visits to remote sites, use Chrome sync storage, or transmit data to the developer or third parties. It does not sell data, use it for unrelated purposes, or use it for creditworthiness or lending.
 
 These categories describe the extension's local document-reading functions under the dashboard definitions. Local-only handling still requires disclosure under [Google's User Data FAQ](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq). The user-facing policy is [PRIVACY.md](../PRIVACY.md).
 
 ## Test instructions
 
 No login, payment, server, or credentials are needed. The interface is in Simplified Chinese: 大纲 means Outline, 文件 means Files, 源码 means Source, and 刷新 means Refresh.
+
+On first installation, the setup guide opens automatically. “去开启自动预览” opens this extension's settings, where the user enables **Allow access to file URLs**. The guide rechecks access when the user returns; “我已开启，重新检测” checks it manually. “选择文件” and “选择文件夹” open local pickers without requiring automatic-preview permission. Routine extension updates do not open the guide.
 
 1. Install the extension, open its Details, and enable **Allow access to file URLs**.
 2. Save the Markdown below as a local `.md` file and open its file URL in Chrome.

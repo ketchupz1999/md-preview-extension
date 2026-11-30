@@ -50,6 +50,8 @@ try {
   await openLocal(initialFile);
   await expect(page).toHaveURL(new RegExp(`^chrome-extension://${id}/reader.html\\?file=`));
   await expect(page.locator('article h1')).toHaveText('项目说明');
+  await expect(page.getByRole('tab', {name: '文件', exact: true})).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', {name: /^大纲/}).click();
   await expect(page.getByRole('navigation', { name: '文档大纲' })).toBeVisible();
   await expect(page.getByRole('searchbox', {name:'搜索文件名或路径'})).toBeHidden();
   await page.getByRole('tab', {name:'文件',exact:true}).click();
@@ -118,7 +120,7 @@ try {
   await expect(page.locator('body')).toContainText('# 项目说明');
   page = await browser.newPage();
   await expect(async () => { await page.goto(extensionURL); }).toPass({timeout:5000});
-  await expect(page.getByRole('button', { name: '打开扩展设置', exact: true })).toBeVisible();
+  await expect(page.locator('article').getByRole('button', { name: '去开启自动预览', exact: true })).toBeVisible();
   passed('disabled file permission leaves files unchanged and offers the required setting');
 
   assert.deepEqual(outbound, []);

@@ -77,7 +77,7 @@ export async function searchDirectory(root, query, showHidden, signal) {
 }
 
 /** 仅在当前浏览器保存文件句柄和阅读位置，不缓存文档内容。 */
-export async function savedSession(value) {
+export async function savedSession(value, key = 'current') {
   const database = await new Promise((resolve, reject) => {
     const request = indexedDB.open('local-markdown', 1);
     request.onupgradeneeded = () => request.result.createObjectStore('session');
@@ -88,7 +88,12 @@ export async function savedSession(value) {
     return await new Promise((resolve, reject) => {
       const transaction = database.transaction('session', value === undefined ? 'readonly' : 'readwrite');
       const store = transaction.objectStore('session');
-      const request = value === undefined ? store.get('current') : value === null ? store.delete('current') : store.put(value, 'current');
+      const request = value === undefined ? store.get(key) : value === null ? store.delete(key) : store.put(value, key);
+      // Keep the last document for a fresh reader, and this tab’s own selection for reload.
+      if (key !== 'current' && value !== undefined) {
+        if (value === null) store.delete('current');
+        else store.put(value, 'current');
+      }
       transaction.oncomplete = () => resolve(request.result);
       transaction.onerror = () => reject(transaction.error);
       transaction.onabort = () => reject(transaction.error);
