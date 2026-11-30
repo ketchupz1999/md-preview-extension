@@ -1,8 +1,8 @@
-<p align="center"><img src="docs/brand/banner.png" alt="MD Preview — Local Markdown, ready to read." width="100%"></p>
+<p align="center"><img src="docs/brand/banner.png" alt="Markdown Review All-in-One — a highlighted passage with a review comment in the margin" width="100%"></p>
 
 <p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/ketchupz1999/markdown-review-allinone/releases/latest">Download</a> · <a href="docs/PRIVACY.md">Privacy</a></p>
 
-# MD Preview
+# Markdown Review All-in-One
 
 Preview local Markdown in Chrome and Edge, with an outline, a file explorer, syntax highlighting, and Mermaid diagrams. All processing happens on your device.
 

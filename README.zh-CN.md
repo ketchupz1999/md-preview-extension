@@ -1,8 +1,8 @@
-<p align="center"><img src="docs/brand/banner.png" alt="MD Preview — 纯本地 Markdown 预览" width="100%"></p>
+<p align="center"><img src="docs/brand/banner.png" alt="Markdown Review All-in-One — 选中原文，在页边写下批注" width="100%"></p>
 
 <p align="center"><a href="README.md">English</a> · <a href="https://github.com/ketchupz1999/markdown-review-allinone/releases/latest">下载</a> · <a href="docs/PRIVACY.md">隐私说明</a></p>
 
-# MD Preview
+# Markdown Review All-in-One
 
 在 Chrome 和 Edge 中预览本地 Markdown，支持大纲、文件树、代码高亮和 Mermaid 图表。所有内容都在本机处理。
 
