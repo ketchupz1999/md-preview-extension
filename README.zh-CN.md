@@ -1,6 +1,6 @@
 <p align="center"><img src="docs/brand/banner.png" alt="MD Preview — 纯本地 Markdown 预览" width="100%"></p>
 
-<p align="center"><a href="README.md">English</a> · <a href="https://github.com/ketchupz1999/md-preview-extension/releases/latest">下载</a> · <a href="docs/PRIVACY.md">隐私说明</a></p>
+<p align="center"><a href="README.md">English</a> · <a href="https://github.com/ketchupz1999/markdown-review-allinone/releases/latest">下载</a> · <a href="docs/PRIVACY.md">隐私说明</a></p>
 
 # MD Preview
 
@@ -36,7 +36,7 @@
 
 可以从 [Chrome 应用商店](https://chromewebstore.google.com/detail/md-preview/flkpjbddgjpnmfipmkhpphdkejbcbhjd)安装，也可以手动加载 ZIP：
 
-1. 从 [Releases](https://github.com/ketchupz1999/md-preview-extension/releases/latest) 下载 ZIP，解压到固定目录。
+1. 从 [Releases](https://github.com/ketchupz1999/markdown-review-allinone/releases/latest) 下载 ZIP，解压到固定目录。
 2. 打开 `chrome://extensions` 或 `edge://extensions`，开启「开发者模式」。
 3. 点击「加载已解压的扩展程序」，选择包含 `manifest.json` 的目录。
 4. 进入扩展「详情」，开启 **允许访问文件网址**。
@@ -79,7 +79,7 @@ npm run package
 
 开发时加载 `dist/`，安装包输出到 `release/`。详情见[开发文档](docs/DEVELOPMENT.md)和[商店材料](docs/chrome-store/README.md)。
 
-欢迎通过 [Issues](https://github.com/ketchupz1999/md-preview-extension/issues) 反馈问题或提出改进。
+欢迎通过 [Issues](https://github.com/ketchupz1999/markdown-review-allinone/issues) 反馈问题或提出改进。
 
 ## 许可
 
