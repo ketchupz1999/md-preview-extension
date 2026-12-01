@@ -32,7 +32,7 @@ External links in Markdown are not opened by the reader. If you click one, the e
 
 If you choose to submit a GitHub issue, the information you provide is handled by GitHub and is separate from extension operation. Avoid including private documents in public issues.
 
-Policy updates will be reflected in this document with a new revision date. Project contact: [MD Preview issue tracker](https://github.com/ketchupz1999/md-preview-extension/issues).
+Policy updates will be reflected in this document with a new revision date. Project contact: [MD Preview issue tracker](https://github.com/ketchupz1999/markdown-review-allinone/issues).
 
 ---
 

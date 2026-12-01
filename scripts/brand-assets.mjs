@@ -41,13 +41,8 @@ const paper = (x, y, scale = 1) => `<g transform="translate(${x} ${y}) scale(${s
 <path d="M73 95h30m-6-4 6 4-6 4" fill="none" stroke="#6c80c4" stroke-width="2"/>
 <path d="M24 136h124M24 148h102M24 160h112" stroke="#d9dfef" stroke-width="4" stroke-linecap="round"/>
 </g>`;
-const banner = svg(1200, 400, `<rect width="1200" height="400" fill="#f3f5fb"/>
-<path d="M0 399h1200" stroke="#dfe4f1"/>
-${logo(44, 90, 180)}
-<text x="252" y="171" font-family="Avenir Next, DejaVu Sans, sans-serif" font-size="58" font-weight="700" fill="#25324f">MD Preview</text>
-<text x="256" y="224" font-family="Avenir Next, DejaVu Sans, sans-serif" font-size="23" fill="#6b7894">Local Markdown, ready to read.</text>
-<text x="256" y="270" font-family="Avenir Next, DejaVu Sans, sans-serif" font-size="14" letter-spacing="1.4" fill="#596dc0">OUTLINE · FILES · MERMAID</text>
-${paper(895, 92, 1.12)}`);
+const banner = await readFile(new URL('banner.svg', brand), 'utf8');
+await writeFile(new URL('banner.png', brand), new Resvg(banner, { font: { loadSystemFonts: true } }).render().asPng());
 const small = svg(440, 280, `<rect width="440" height="280" fill="#485da8"/>
 <circle cx="74" cy="109" r="138" fill="#556cbc"/>
 ${logo(5, 46, 178)}${paper(220, 32, 1.02)}
@@ -59,7 +54,7 @@ ${logo(62, 120, 290)}
 <text x="405" y="304" font-family="Avenir Next, DejaVu Sans, sans-serif" font-size="26" fill="#d6def8">Preview Markdown. Keep it local.</text>
 <text x="406" y="366" font-family="Avenir Next, DejaVu Sans, sans-serif" font-size="17" letter-spacing="1.8" fill="#c4d0f4">OUTLINE · FILE EXPLORER · MERMAID</text>
 ${paper(1080, 133, 1.5)}`);
-for (const [directory, name, source] of [[brand, 'banner', banner], [store, 'promo-small-440x280', small], [store, 'promo-marquee-1400x560', marquee]]) {
+for (const [directory, name, source] of [[store, 'promo-small-440x280', small], [store, 'promo-marquee-1400x560', marquee]]) {
   await writeFile(new URL(`${name}.svg`, directory), source);
   await writeFile(new URL(`${name}.png`, directory), rgbPNG(new Resvg(source, { font: { loadSystemFonts: true } }).render()));
 }

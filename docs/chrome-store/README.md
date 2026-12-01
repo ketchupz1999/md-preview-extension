@@ -13,9 +13,9 @@
 | Single purpose | Copy the Single purpose paragraph in [review-notes.md](review-notes.md) |
 | Remote code | No |
 | Reviewer instructions | Test instructions in [review-notes.md](review-notes.md) |
-| Homepage | https://github.com/ketchupz1999/md-preview-extension |
-| Support | https://github.com/ketchupz1999/md-preview-extension/issues |
-| Privacy policy | https://github.com/ketchupz1999/md-preview-extension/blob/main/docs/PRIVACY.md |
+| Homepage | https://github.com/ketchupz1999/markdown-review-allinone |
+| Support | https://github.com/ketchupz1999/markdown-review-allinone/issues |
+| Privacy policy | https://github.com/ketchupz1999/markdown-review-allinone/blob/main/docs/PRIVACY.md |
 
 The package supplies the summary: **Preview local Markdown with an outline, file explorer, Mermaid diagrams and static HTML previews. All processing stays on-device.**
 

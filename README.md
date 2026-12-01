@@ -1,8 +1,8 @@
-<p align="center"><img src="docs/brand/banner.png" alt="MD Preview — Local Markdown, ready to read." width="100%"></p>
+<p align="center"><img src="docs/brand/banner.png" alt="Markdown Review All-in-One — a highlighted passage with a review comment in the margin" width="100%"></p>
 
-<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/ketchupz1999/md-preview-extension/releases/latest">Download</a> · <a href="docs/PRIVACY.md">Privacy</a></p>
+<p align="center"><a href="README.zh-CN.md">简体中文</a> · <a href="https://github.com/ketchupz1999/markdown-review-allinone/releases/latest">Download</a> · <a href="docs/PRIVACY.md">Privacy</a></p>
 
-# MD Preview
+# Markdown Review All-in-One
 
 Preview local Markdown in Chrome and Edge, with an outline, a file explorer, syntax highlighting, and Mermaid diagrams. All processing happens on your device.
 
@@ -36,7 +36,7 @@ Open **最近事项** in the sidebar to see files sorted by modification time. U
 
 Install from the [Chrome Web Store](https://chromewebstore.google.com/detail/md-preview/flkpjbddgjpnmfipmkhpphdkejbcbhjd), or load the ZIP manually:
 
-1. Download the ZIP from [Releases](https://github.com/ketchupz1999/md-preview-extension/releases/latest) and extract it to a permanent folder.
+1. Download the ZIP from [Releases](https://github.com/ketchupz1999/markdown-review-allinone/releases/latest) and extract it to a permanent folder.
 2. Open `chrome://extensions` or `edge://extensions` and enable **Developer mode**.
 3. Choose **Load unpacked** and select the folder containing `manifest.json`.
 4. Open the extension's **Details** and enable **Allow access to file URLs**.
@@ -79,7 +79,7 @@ npm run package
 
 Load `dist/` for development. The installable ZIP is written to `release/`. See [Development](docs/DEVELOPMENT.md) and [Chrome Web Store assets](docs/chrome-store/README.md).
 
-Report bugs or suggest improvements through [Issues](https://github.com/ketchupz1999/md-preview-extension/issues).
+Report bugs or suggest improvements through [Issues](https://github.com/ketchupz1999/markdown-review-allinone/issues).
 
 ## License
 

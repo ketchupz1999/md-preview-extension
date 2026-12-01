@@ -1,21 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="400" viewBox="0 0 1200 400"><rect width="1200" height="400" fill="#f3f5fb"/>
-<path d="M0 399h1200" stroke="#dfe4f1"/>
-<svg x="44" y="90" width="180" height="180" viewBox="0 0 128 128">
-
-  <rect x="16" y="16" width="96" height="96" rx="23" fill="#596dc0"/>
-  <path d="M38 79V47h9l17 20 17-20h9v32" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M44 91h40" fill="none" stroke="#cbd5ff" stroke-width="4" stroke-linecap="round"/>
-
-</svg>
-<text x="252" y="171" font-family="Avenir Next, DejaVu Sans, sans-serif" font-size="58" font-weight="700" fill="#25324f">MD Preview</text>
-<text x="256" y="224" font-family="Avenir Next, DejaVu Sans, sans-serif" font-size="23" fill="#6b7894">Local Markdown, ready to read.</text>
-<text x="256" y="270" font-family="Avenir Next, DejaVu Sans, sans-serif" font-size="14" letter-spacing="1.4" fill="#596dc0">OUTLINE · FILES · MERMAID</text>
-<g transform="translate(895 92) scale(1.12)">
-<rect x="12" y="-10" width="178" height="194" rx="13" fill="#9baeea" opacity=".4"/>
-<rect width="178" height="194" rx="13" fill="#fff"/>
-<path d="M24 30h78M24 45h124M24 56h99" stroke="#d9dfef" stroke-width="5" stroke-linecap="round"/>
-<rect x="24" y="80" width="48" height="30" rx="6" fill="#e9edf9" stroke="#8b9ddb"/>
-<rect x="109" y="80" width="45" height="30" rx="6" fill="#e9edf9" stroke="#8b9ddb"/>
-<path d="M73 95h30m-6-4 6 4-6 4" fill="none" stroke="#6c80c4" stroke-width="2"/>
-<path d="M24 136h124M24 148h102M24 160h112" stroke="#d9dfef" stroke-width="4" stroke-linecap="round"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="480" viewBox="0 0 1440 480">
+<rect width="1440" height="480" fill="#f5f0e5"/>
+<path d="M52 49h30l-5 17H47z" fill="#d33c25"/><path d="M82 49h8l-5 17h-8z" fill="#d33c25"/>
+<text x="104" y="64" font-family="Menlo" font-size="18" fill="#423a32" letter-spacing="1.1">ALL-IN-ONE</text>
+<text x="47" y="195" font-family="Baskerville" font-size="116" fill="#27201e" letter-spacing="-6">Markdown</text>
+<text x="46" y="319" font-family="Baskerville" font-size="144" fill="#b13724" font-style="italic" letter-spacing="-5">Review</text>
+<text x="54" y="396" font-family="Helvetica Neue" font-size="30" fill="#231e1e" >Annotate a passage.</text>
+<text x="54" y="434" font-family="Helvetica Neue" font-size="30" fill="#231e1e" >Copy your comments to an agent.</text>
+<g transform="rotate(-3 1020 248)">
+<rect x="650" y="66" width="900" height="460" fill="#d6cbb5" opacity=".55"/>
+<rect x="635" y="52" width="900" height="460" fill="#fffaf0" stroke="#c8baa4"/>
+<path d="M687 104H1440" stroke="#bfb29e"/>
+<text x="688" y="92" font-family="Menlo" font-size="20" fill="#776c5e" >retention.md</text>
+<text x="685" y="183" font-family="Baskerville" font-size="55" fill="#231e1e" >File retention</text>
+<text x="688" y="242" font-family="Baskerville" font-size="33" fill="#231e1e" >Uploads expire</text>
+<path d="M683 253l235-2 3 39-239 2z" fill="#f0cc55"/>
+<text x="688" y="283" font-family="Baskerville" font-size="38" fill="#231e1e" >after 30 days.</text>
+<path d="M681 296q125 5 237-1" fill="none" stroke="#be3c29" stroke-width="3"/>
+<path d="M925 272 C977 273 964 213 1024 219 M1011 211l14 8-15 7" fill="none" stroke="#b93726" stroke-width="3"/>
+<path d="M1039 183v118" stroke="#b93726" stroke-width="3"/>
+<text x="1059" y="207" font-family="Menlo" font-size="14" fill="#a03221" letter-spacing="1.6">REVIEW NOTE</text>
+<text x="1059" y="247" font-family="Baskerville" font-size="33" fill="#9f3020" font-style="italic">From upload</text>
+<text x="1059" y="284" font-family="Baskerville" font-size="33" fill="#9f3020" font-style="italic">or last edit?</text>
+<path d="M686 346h459M686 365h520M686 384h354" stroke="#d8cebc" stroke-width="5"/>
 </g></svg>

@@ -34,10 +34,10 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ketchupz1999/md-preview-extension.git"
+    "url": "git+https://github.com/ketchupz1999/markdown-review-allinone.git"
   },
   "bugs": {
-    "url": "https://github.com/ketchupz1999/md-preview-extension/issues"
+    "url": "https://github.com/ketchupz1999/markdown-review-allinone/issues"
   },
-  "homepage": "https://github.com/ketchupz1999/md-preview-extension#readme"
+  "homepage": "https://github.com/ketchupz1999/markdown-review-allinone#readme"
 }
